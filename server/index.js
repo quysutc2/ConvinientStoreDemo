@@ -762,6 +762,66 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
+// --- Supplier Debt API ---
+app.get('/api/suppliers/debt', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().query(`
+      SELECT 
+        s.SupplierID,
+        s.Name,
+        ISNULL((SELECT SUM(TotalAmount) FROM PurchaseOrders WHERE SupplierID = s.SupplierID AND Status = 'Pending'), 0) as totalDebt,
+        (SELECT TOP 1 OrderDate FROM PurchaseOrders WHERE SupplierID = s.SupplierID ORDER BY OrderDate DESC) as lastOrder
+      FROM Suppliers s
+      WHERE s.Status != 'Deleted'
+    `);
+    res.json(result.recordset);
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// --- Top Products API ---
+app.get('/api/analytics/top-products', async (req, res) => {
+  const { limit = 10, type = 'best' } = req.query;
+  try {
+    const pool = await poolPromise;
+    const orderBy = type === 'best' ? 'DESC' : 'ASC';
+    const result = await pool.request().query(`
+      SELECT TOP ${parseInt(limit)}
+        oi.ProductSKU,
+        p.Name as ProductName,
+        SUM(oi.Quantity) as totalSold,
+        SUM(oi.Quantity * oi.Price) as revenue
+      FROM OrderItems oi
+      JOIN Products p ON oi.ProductSKU = p.SKU
+      JOIN Orders o ON oi.OrderID = o.OrderID
+      GROUP BY oi.ProductSKU, p.Name
+      ORDER BY totalSold ${orderBy}
+    `);
+    res.json(result.recordset);
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on http://0.0.0.0:${PORT}`);
+});
+
+// --- Backup API (Admin Only) ---
+app.post('/api/backup', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const tables = ['Products', 'Customers', 'Orders', 'Suppliers', 'Promotions', 'Employees'];
+    const backupData = {};
+    
+    for (const table of tables) {
+      const result = await pool.request().query(`SELECT * FROM ${table}`);
+      backupData[table] = result.recordset;
+    }
+    
+    res.json({ message: 'Backup created', timestamp, data: backupData });
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+app.post('/api/backup/restore', async (req, res) => {
+  res.json({ message: 'Restore not implemented in demo mode' });
 });

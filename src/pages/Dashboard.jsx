@@ -7,7 +7,8 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   ShoppingCart,
-  Calendar
+  Calendar,
+  Download
 } from 'lucide-react';
 import {
   AreaChart,
@@ -18,6 +19,7 @@ import {
   Tooltip,
   ResponsiveContainer
 } from 'recharts';
+import * as XLSX from 'xlsx';
 import { useStore } from '../context/StoreContext';
 
 const Dashboard = () => {
@@ -61,6 +63,20 @@ const Dashboard = () => {
     },
   ];
 
+  const handleExport = () => {
+    const exportData = [
+      { 'Báo cáo': 'Tổng doanh thu', 'Giá trị': dashboardStats?.totalRevenue || 0 },
+      { 'Báo cáo': 'Tổng đơn hàng', 'Giá trị': dashboardStats?.totalOrders || 0 },
+      { 'Báo cáo': 'Tổng khách hàng', 'Giá trị': dashboardStats?.totalCustomers || 0 },
+      { 'Báo cáo': 'Sản phẩm tồn kho thấp', 'Giá trị': dashboardStats?.lowStockCount || 0 },
+    ];
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Báo cáo');
+    XLSX.writeFile(workbook, `BaoCao_Dashboard_${new Date().toLocaleDateString('vi-VN')}.xlsx`);
+  };
+
   return (
     <div className="fade-in">
       <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: 'var(--spacing-lg)' }}>
@@ -87,7 +103,8 @@ const Dashboard = () => {
               <option value="year" style={{ backgroundColor: 'var(--bg-secondary)' }}>Năm nay</option>
             </select>
           </div>
-          <button className="btn btn-primary">
+          <button className="btn btn-primary" onClick={handleExport}>
+            <Download size={18} />
             Xuất báo cáo
           </button>
         </div>

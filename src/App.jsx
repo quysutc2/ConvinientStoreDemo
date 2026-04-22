@@ -8,6 +8,9 @@ import Customers from './pages/Customers'
 import Suppliers from './pages/Suppliers'
 import Promotions from './pages/Promotions'
 import Returns from './pages/Returns'
+import InventoryCheck from './pages/InventoryCheck'
+import SupplierDebt from './pages/SupplierDebt'
+import BackupRestore from './pages/BackupRestore'
 import LoginPage from './pages/LoginPage'
 import { Bell, Search, User, LogOut, Key, Menu, X } from 'lucide-react'
 import { useStore } from './context/StoreContext'
@@ -51,6 +54,12 @@ function App() {
         return ['manager', 'admin'].includes(currentRole) ? <Promotions /> : <Dashboard />;
       case 'returns': 
         return ['manager', 'cashier', 'admin'].includes(currentRole) ? <Returns /> : <Dashboard />;
+      case 'inventory-check': 
+        return ['manager', 'stocker', 'admin'].includes(currentRole) ? <InventoryCheck /> : <Dashboard />;
+      case 'supplier-debt': 
+        return ['manager', 'accountant', 'admin'].includes(currentRole) ? <SupplierDebt /> : <Dashboard />;
+      case 'backup-restore': 
+        return ['admin'].includes(currentRole) ? <BackupRestore /> : <Dashboard />;
       default: 
         return ['cashier'].includes(currentRole) ? <POS /> : <Dashboard />;
     }
@@ -66,6 +75,9 @@ function App() {
       case 'suppliers': return 'Nhà cung cấp'
       case 'promotions': return 'Quản lý khuyến mãi'
       case 'returns': return 'Đổi / Trả hàng'
+      case 'inventory-check': return 'Kiểm kho'
+      case 'supplier-debt': return 'Công nợ NCC'
+      case 'backup-restore': return 'Sao lưu & Phục hồi'
       default: return 'Cửa hàng tiện lợi'
     }
   }

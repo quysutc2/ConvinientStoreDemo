@@ -9,7 +9,10 @@ import {
   X,
   RefreshCcw,
   Tag,
-  Building2
+  Building2,
+  ClipboardCheck,
+  Wallet,
+  HardDrive
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -23,7 +26,10 @@ const Sidebar = ({ activePage, setActivePage, isOpen, toggle }) => {
     { id: 'customers', label: 'Khách hàng', icon: Users, roles: ['manager', 'cashier', 'accountant'] },
     { id: 'returns', label: 'Đổi/Trả hàng', icon: RefreshCcw, roles: ['manager', 'cashier', 'admin'] },
     { id: 'suppliers', label: 'Nhà cung cấp', icon: Building2, roles: ['manager', 'stocker', 'admin'] },
+    { id: 'supplier-debt', label: 'Công nợ NCC', icon: Wallet, roles: ['manager', 'accountant', 'admin'] },
     { id: 'promotions', label: 'Khuyến mãi', icon: Tag, roles: ['manager', 'admin'] },
+    { id: 'inventory-check', label: 'Kiểm kho', icon: ClipboardCheck, roles: ['manager', 'stocker', 'admin'] },
+    { id: 'backup-restore', label: 'Sao lưu & Phục hồi', icon: HardDrive, roles: ['admin'] },
     { id: 'personnel', label: 'Nhân sự & Chấm công', icon: Users, roles: ['manager', 'admin', 'stocker', 'cashier', 'accountant'] },
   ];
 
