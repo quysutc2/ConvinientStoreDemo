@@ -700,6 +700,21 @@ app.get('/api/orders', async (req, res) => {
       LEFT JOIN Employees e ON o.EmployeeID = e.EmployeeID
       ORDER BY o.OrderDate DESC
     `);
+res.json(result.recordset);
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+// --- Orders Route ---
+app.get('/api/orders', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().query(`
+      SELECT o.*, c.Name as CustomerName, e.FullName as EmployeeName
+      FROM Orders o
+      LEFT JOIN Customers c ON o.CustomerID = c.CustomerID
+      LEFT JOIN Employees e ON o.EmployeeID = e.EmployeeID
+      ORDER BY o.OrderDate DESC
+    `);
     res.json(result.recordset);
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
@@ -801,10 +816,6 @@ app.get('/api/analytics/top-products', async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Server running on http://0.0.0.0:${PORT}`);
-});
-
 // --- Backup API (Admin Only) ---
 app.post('/api/backup', async (req, res) => {
   try {
@@ -818,10 +829,28 @@ app.post('/api/backup', async (req, res) => {
       backupData[table] = result.recordset;
     }
     
-    res.json({ message: 'Backup created', timestamp, data: backupData });
+    const fs = require('fs');
+    const path = require('path');
+    const backupDir = path.join(__dirname, 'backups');
+    if (!fs.existsSync(backupDir)) {
+      fs.mkdirSync(backupDir, { recursive: true });
+    }
+    const fileName = `backup_${timestamp}.json`;
+    const filePath = path.join(backupDir, fileName);
+    fs.writeFileSync(filePath, JSON.stringify(backupData, null, 2));
+    
+    res.download(filePath, fileName, (err) => {
+      if (err) {
+        res.status(500).json({ message: err.message });
+      }
+    });
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
 app.post('/api/backup/restore', async (req, res) => {
   res.json({ message: 'Restore not implemented in demo mode' });
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Server running on http://0.0.0.0:${PORT}`);
 });

@@ -1,0 +1,217 @@
+{
+  "Products": [
+    {
+      "SKU": "SKU-001",
+      "Name": "Sữa tươi Vinamilk 1L",
+      "CategoryID": 1,
+      "Price": 32000,
+      "Stock": 38,
+      "Threshold": 10,
+      "Status": "Còn hàng",
+      "IsActive": false
+    },
+    {
+      "SKU": "SKU-002",
+      "Name": "Bánh mì sandwich",
+      "CategoryID": 1,
+      "Price": 15000,
+      "Stock": 11,
+      "Threshold": 15,
+      "Status": "Sắp hết",
+      "IsActive": false
+    },
+    {
+      "SKU": "SKU-003",
+      "Name": "Nước suối Aquafina 500ml",
+      "CategoryID": 2,
+      "Price": 6000,
+      "Stock": 116,
+      "Threshold": 20,
+      "Status": "Còn hàng",
+      "IsActive": true
+    },
+    {
+      "SKU": "SKU-004",
+      "Name": "Mì ly Omachi xốt tôm chua cay",
+      "CategoryID": 1,
+      "Price": 12000,
+      "Stock": 4,
+      "Threshold": 10,
+      "Status": "Cảnh báo",
+      "IsActive": true
+    },
+    {
+      "SKU": "SKU-005",
+      "Name": "Khăn giấy Bless You",
+      "CategoryID": 3,
+      "Price": 25000,
+      "Stock": 29,
+      "Threshold": 10,
+      "Status": "Còn hàng",
+      "IsActive": true
+    },
+    {
+      "SKU": "SKU-006",
+      "Name": "Bia Heineken lon 330ml",
+      "CategoryID": 2,
+      "Price": 20000,
+      "Stock": 84,
+      "Threshold": 20,
+      "Status": "Còn hàng",
+      "IsActive": true
+    },
+    {
+      "SKU": "SKU-NEW-001",
+      "Name": "Sản phẩm mới mẫu",
+      "CategoryID": 1,
+      "Price": 50000,
+      "Stock": 100,
+      "Threshold": 10,
+      "Status": "In Stock",
+      "IsActive": false
+    }
+  ],
+  "Customers": [
+    {
+      "CustomerID": "C001",
+      "Name": "Nguyễn Văn A",
+      "Phone": "0901234567",
+      "Points": 450,
+      "Tier": "Gold",
+      "CreatedAt": "2026-04-21T22:59:41.087Z"
+    },
+    {
+      "CustomerID": "C002",
+      "Name": "Trần Thị B",
+      "Phone": "0987654321",
+      "Points": 120,
+      "Tier": "Silver",
+      "CreatedAt": "2026-04-21T22:59:41.087Z"
+    }
+  ],
+  "Orders": [
+    {
+      "OrderID": 1,
+      "CustomerID": null,
+      "EmployeeID": null,
+      "PromotionID": null,
+      "Subtotal": 47000,
+      "Discount": 10000,
+      "Tax": 2960,
+      "Total": 39960,
+      "OrderDate": "2026-04-21T23:47:54.717Z",
+      "PaymentMethod": null
+    },
+    {
+      "OrderID": 2,
+      "CustomerID": null,
+      "EmployeeID": null,
+      "PromotionID": null,
+      "Subtotal": 81000,
+      "Discount": 10000,
+      "Tax": 5680,
+      "Total": 76680,
+      "OrderDate": "2026-04-21T23:48:57.730Z",
+      "PaymentMethod": null
+    },
+    {
+      "OrderID": 3,
+      "CustomerID": null,
+      "EmployeeID": null,
+      "PromotionID": null,
+      "Subtotal": 192000,
+      "Discount": 10000,
+      "Tax": 14560,
+      "Total": 196560,
+      "OrderDate": "2026-04-22T00:03:42.847Z",
+      "PaymentMethod": null
+    }
+  ],
+  "Suppliers": [
+    {
+      "SupplierID": 1,
+      "Name": "Vinamilk Việt Nam",
+      "Phone": "19001234",
+      "Address": "Hà Nội",
+      "TaxCode": null,
+      "Status": "Active"
+    },
+    {
+      "SupplierID": 2,
+      "Name": "P&G Global",
+      "Phone": "028123456",
+      "Address": "TP.HCM",
+      "TaxCode": null,
+      "Status": "Active"
+    }
+  ],
+  "Promotions": [
+    {
+      "PromotionID": 1,
+      "Name": "Khuyến mãi Thành viên",
+      "Type": "Percentage",
+      "Value": 5,
+      "StartDate": "2024-01-01T00:00:00.000Z",
+      "EndDate": "2026-12-31T00:00:00.000Z",
+      "MinOrderAmount": 0,
+      "IsActive": true
+    },
+    {
+      "PromotionID": 2,
+      "Name": "Giảm giá khai trương",
+      "Type": "FixedAmount",
+      "Value": 10000,
+      "StartDate": "2024-01-01T00:00:00.000Z",
+      "EndDate": "2026-12-31T00:00:00.000Z",
+      "MinOrderAmount": 0,
+      "IsActive": true
+    }
+  ],
+  "Employees": [
+    {
+      "EmployeeID": 1,
+      "Username": "admin",
+      "PasswordHash": "$2a$10$90hDZAFsDuTJ/uDCy6EDFOOOjWVUF8l3V7Y3yQlpTzDLkYKHTYzie",
+      "FullName": "Hệ thống Quản trị",
+      "Role": "admin",
+      "Status": "Active",
+      "CreatedAt": "2026-04-21T22:58:56.073Z"
+    },
+    {
+      "EmployeeID": 2,
+      "Username": "manager1",
+      "PasswordHash": "$2a$10$90hDZAFsDuTJ/uDCy6EDFOOOjWVUF8l3V7Y3yQlpTzDLkYKHTYzie",
+      "FullName": "Quản lý Cửa hàng",
+      "Role": "manager",
+      "Status": "Active",
+      "CreatedAt": "2026-04-21T22:58:56.073Z"
+    },
+    {
+      "EmployeeID": 3,
+      "Username": "cashier1",
+      "PasswordHash": "$2a$10$90hDZAFsDuTJ/uDCy6EDFOOOjWVUF8l3V7Y3yQlpTzDLkYKHTYzie",
+      "FullName": "Thu ngân 01",
+      "Role": "cashier",
+      "Status": "Active",
+      "CreatedAt": "2026-04-21T22:58:56.073Z"
+    },
+    {
+      "EmployeeID": 4,
+      "Username": "stocker1",
+      "PasswordHash": "$2a$10$90hDZAFsDuTJ/uDCy6EDFOOOjWVUF8l3V7Y3yQlpTzDLkYKHTYzie",
+      "FullName": "Nhân viên Kho",
+      "Role": "stocker",
+      "Status": "Active",
+      "CreatedAt": "2026-04-21T22:58:56.073Z"
+    },
+    {
+      "EmployeeID": 5,
+      "Username": "accountant1",
+      "PasswordHash": "$2a$10$90hDZAFsDuTJ/uDCy6EDFOOOjWVUF8l3V7Y3yQlpTzDLkYKHTYzie",
+      "FullName": "Kế toán trưởng",
+      "Role": "accountant",
+      "Status": "Active",
+      "CreatedAt": "2026-04-21T22:58:56.073Z"
+    }
+  ]
+}

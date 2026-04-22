@@ -11,8 +11,18 @@ const BackupRestore = () => {
   const handleBackup = async () => {
     setStatus('Đang sao lưu...');
     try {
-      const res = await fetch('http://localhost:5000/api/backup', { method: 'POST' });
-      if (res.ok) {
+      const response = await fetch('http://localhost:5000/api/backup', { method: 'POST' });
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        a.download = `backup_${timestamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
         setShowSuccess(true);
         setStatus('Sao lưu thành công!');
         setTimeout(() => setShowSuccess(false), 3000);
