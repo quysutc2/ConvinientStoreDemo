@@ -606,29 +606,7 @@ app.get('/api/analytics/recent-activity', async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
-// --- Customer CRM Routes ---
-app.post('/api/customers', async (req, res) => {
-  const { id, name, phone } = req.body;
-  try {
-    const pool = await poolPromise;
-    await pool.request()
-      .input('id', sql.NVarChar, id)
-      .input('name', sql.NVarChar, name)
-      .input('phone', sql.NVarChar, phone)
-      .query('INSERT INTO Customers (CustomerID, Name, Phone) VALUES (@id, @name, @phone)');
-    res.json({ message: 'Customer created' });
-  } catch (err) { res.status(500).json({ message: err.message }); }
-});
-
-app.get('/api/customers', async (req, res) => {
-  try {
-    const pool = await poolPromise;
-    const result = await pool.request().query('SELECT * FROM Customers');
-    res.json(result.recordset);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
+// (Duplicate customer routes removed — see lines 376-422)
 
 // --- Returns API ---
 app.get('/api/returns', async (req, res) => {
@@ -690,17 +668,35 @@ app.post('/api/returns', async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
-app.get('/api/orders', async (req, res) => {
+
+// GET /api/orders/:id — fetch a single order with its line items
+app.get('/api/orders/:id', async (req, res) => {
   try {
     const pool = await poolPromise;
-    const result = await pool.request().query(`
-      SELECT o.*, c.Name as CustomerName, e.FullName as EmployeeName
-      FROM Orders o
-      LEFT JOIN Customers c ON o.CustomerID = c.CustomerID
-      LEFT JOIN Employees e ON o.EmployeeID = e.EmployeeID
-      ORDER BY o.OrderDate DESC
-    `);
-res.json(result.recordset);
+    // Order header
+    const orderResult = await pool.request()
+      .input('id', sql.Int, req.params.id)
+      .query(`
+        SELECT o.*, c.Name as CustomerName, e.FullName as EmployeeName
+        FROM Orders o
+        LEFT JOIN Customers c ON o.CustomerID = c.CustomerID
+        LEFT JOIN Employees e ON o.EmployeeID = e.EmployeeID
+        WHERE o.OrderID = @id
+      `);
+    const order = orderResult.recordset[0];
+    if (!order) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
+
+    // Order items with product names
+    const itemsResult = await pool.request()
+      .input('id', sql.Int, req.params.id)
+      .query(`
+        SELECT oi.ProductSKU as sku, p.Name as name, oi.Quantity as quantity, oi.Price as price
+        FROM OrderItems oi
+        JOIN Products p ON oi.ProductSKU = p.SKU
+        WHERE oi.OrderID = @id
+      `);
+
+    res.json({ ...order, items: itemsResult.recordset });
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Plus, Minus, Trash2, CreditCard, Banknote, User, Receipt, ShoppingCart, CheckCircle2, Printer } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Wallet, User, Receipt, ShoppingCart, CheckCircle2, Printer } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 const POS = () => {
@@ -52,11 +52,12 @@ const POS = () => {
     }
   };
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     if (cart.length === 0) return;
 
     const newOrder = {
       customerId: selectedCustomer?.CustomerID || null,
+      customerName: selectedCustomer?.Name || null,
       subtotal,
       discount,
       tax,
@@ -64,6 +65,7 @@ const POS = () => {
       paymentMethod,
       items: cart.map(item => ({
         id: item.SKU,
+        name: item.Name,       // ← tên sản phẩm cho in hóa đơn
         quantity: item.quantity,
         price: item.Price
       })),
@@ -71,67 +73,92 @@ const POS = () => {
     };
 
     setLastOrder(newOrder);
-    addOrder(newOrder);
+    addOrder(newOrder);        // gửi lên server
     setCart([]);
     setSelectedCustomer(null);
     setCustomerPhone('');
     setPaymentMethod('Tiền mặt');
     setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 3000);
+    setTimeout(() => setShowSuccess(false), 4000);
   };
 
   const printReceipt = () => {
     if (!lastOrder) return;
-    
-    const printWindow = window.open('', '_blank', 'width=400,height=600');
+
+    const printWindow = window.open('', '_blank', 'width=420,height=650');
     if (!printWindow) return;
-    
-    const itemsList = lastOrder.items.map(item => 
-      `<tr><td style="text-align:left">${item.id}</td><td>${item.quantity}</td><td style="text-align:right">${(item.price * item.quantity).toLocaleString()}đ</td></tr>`
+
+    const itemsList = lastOrder.items.map(item =>
+      `<tr>
+        <td style="text-align:left;padding:4px 2px">${item.name || item.id}</td>
+        <td style="text-align:center;padding:4px 2px">${item.quantity}</td>
+        <td style="text-align:right;padding:4px 2px">${item.price.toLocaleString()}đ</td>
+        <td style="text-align:right;padding:4px 2px;font-weight:600">${(item.price * item.quantity).toLocaleString()}đ</td>
+      </tr>`
     ).join('');
 
+    const now = new Date();
     const receiptHTML = `
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Hóa đơn - ${lastOrder.timestamp}</title>
+        <meta charset="utf-8">
+        <title>Hóa đơn - ${now.getTime()}</title>
         <style>
-          body { font-family: 'Courier New', monospace; font-size: 12px; padding: 20px; }
-          h2 { text-align: center; margin-bottom: 5px; }
-          .header { text-align: center; margin-bottom: 20px; border-bottom: 1px dashed #000; padding-bottom: 10px; }
-          table { width: 100%; border-collapse: collapse; }
-          .total { font-weight: bold; font-size: 14px; margin-top: 10px; }
-          .footer { margin-top: 30px; text-align: center; font-size: 10px; }
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { font-family: 'Courier New', monospace; font-size: 12px; padding: 16px; max-width: 380px; margin: auto; }
+          .header { text-align: center; border-bottom: 2px dashed #000; padding-bottom: 12px; margin-bottom: 12px; }
+          .store-name { font-size: 18px; font-weight: bold; margin-bottom: 4px; }
+          .meta { margin-bottom: 10px; font-size: 11px; }
+          .meta p { margin: 2px 0; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+          thead tr { border-bottom: 1px dashed #000; }
+          th { padding: 4px 2px; font-size: 11px; text-align: left; }
+          th:nth-child(2) { text-align: center; }
+          th:nth-child(3), th:nth-child(4) { text-align: right; }
+          .totals { border-top: 1px dashed #000; padding-top: 8px; margin-bottom: 10px; }
+          .totals p { display: flex; justify-content: space-between; margin: 3px 0; }
+          .grand-total { font-size: 14px; font-weight: bold; border-top: 1px dashed #000; padding-top: 6px; margin-top: 6px; }
+          .payment { margin-bottom: 12px; font-size: 11px; }
+          .footer { text-align: center; font-size: 10px; border-top: 1px dashed #000; padding-top: 10px; line-height: 1.8; }
+          .discount { color: #16a34a; }
         </style>
       </head>
       <body>
         <div class="header">
-          <h2>CỬA HÀNG TIỆN LỢI</h2>
-          <p>Địa chỉ: 123 Đường ABC, Quận 1, TP.HCM</p>
-          <p>Điện thoại: 1900xxxx</p>
+          <div class="store-name">CỬA HÀNG TIỆN LỢI</div>
+          <div>123 Đường ABC, Quận 1, TP.HCM</div>
+          <div>ĐT: 1900 xxxx | MST: 0312345678</div>
         </div>
-        <p>Mã đơn: #${Date.now()}</p>
-        <p>Ngày: ${new Date().toLocaleString('vi-VN')}</p>
+        <div class="meta">
+          <p><strong>Ngày:</strong> ${now.toLocaleString('vi-VN')}</p>
+          ${lastOrder.customerName ? `<p><strong>Khách hàng:</strong> ${lastOrder.customerName}</p>` : '<p><strong>Khách hàng:</strong> Khách lẻ</p>'}
+        </div>
         <table>
-          <thead><tr><th>Sản phẩm</th><th>SL</th><th>Thành tiền</th></tr></thead>
+          <thead>
+            <tr><th>Tên sản phẩm</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr>
+          </thead>
           <tbody>${itemsList}</tbody>
         </table>
-        <div class="total">
-          <p>Tạm tính: ${lastOrder.subtotal.toLocaleString()}đ</p>
-          ${lastOrder.discount > 0 ? `<p>Giảm giá: -${lastOrder.discount.toLocaleString()}đ</p>` : ''}
-          <p>Thuế (8%): ${lastOrder.tax.toLocaleString()}đ</p>
-          <p>TỔNG CỘNG: ${lastOrder.total.toLocaleString()}đ</p>
+        <div class="totals">
+          <p><span>Tạm tính:</span><span>${lastOrder.subtotal.toLocaleString()}đ</span></p>
+          ${lastOrder.discount > 0 ? `<p class="discount"><span>Giảm giá:</span><span>-${lastOrder.discount.toLocaleString()}đ</span></p>` : ''}
+          <p><span>Thuế (8%):</span><span>${lastOrder.tax.toLocaleString()}đ</span></p>
+          <p class="grand-total"><span>TỔNG CỘNG:</span><span>${lastOrder.total.toLocaleString()}đ</span></p>
         </div>
-        <p>Thanh toán: ${lastOrder.paymentMethod}</p>
+        <div class="payment">
+          <p><strong>Hình thức thanh toán:</strong> ${lastOrder.paymentMethod}</p>
+        </div>
         <div class="footer">
-          <p>Cảm ơn quý khách!</p>
-          <p>Hẹn gặp lại.</p>
+          <p>*** CẢM ƠN QUÝ KHÁCH! ***</p>
+          <p>Hàng đã mua không đổi trả trừ lỗi nhà sản xuất</p>
+          <p>Hẹn gặp lại quý khách</p>
         </div>
-        <script>window.onload = function() { window.print(); }</script>
+        <script>window.onload = function() { window.print(); window.close(); }<\/script>
       </body>
       </html>
     `;
-    
+
     printWindow.document.write(receiptHTML);
     printWindow.document.close();
   };
@@ -315,22 +342,30 @@ const POS = () => {
             <h2 style={{ fontSize: '1.15rem', color: 'var(--accent-secondary)' }}>{total.toLocaleString()}đ</h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
-            <button 
-              className={`btn ${paymentMethod === 'Tiền mặt' ? 'btn-primary' : 'btn-ghost'}`} 
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+            <button
+              className={`btn ${paymentMethod === 'Tiền mặt' ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => setPaymentMethod('Tiền mặt')}
-              style={{ flexDirection: 'column', padding: '10px', height: 'auto', fontSize: '0.8rem' }}
+              style={{ flexDirection: 'column', padding: '10px', height: 'auto', fontSize: '0.75rem', gap: '4px' }}
             >
               <Banknote size={18} />
               Tiền mặt
             </button>
-            <button 
-              className={`btn ${paymentMethod === 'Thẻ/CK' ? 'btn-primary' : 'btn-ghost'}`} 
+            <button
+              className={`btn ${paymentMethod === 'Thẻ/CK' ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => setPaymentMethod('Thẻ/CK')}
-              style={{ flexDirection: 'column', padding: '10px', height: 'auto', fontSize: '0.8rem' }}
+              style={{ flexDirection: 'column', padding: '10px', height: 'auto', fontSize: '0.75rem', gap: '4px' }}
             >
               <CreditCard size={18} />
               Thẻ/CK
+            </button>
+            <button
+              className={`btn ${paymentMethod === 'Ví điện tử' ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => setPaymentMethod('Ví điện tử')}
+              style={{ flexDirection: 'column', padding: '10px', height: 'auto', fontSize: '0.75rem', gap: '4px' }}
+            >
+              <Wallet size={18} />
+              Ví điện tử
             </button>
           </div>
           <button 
