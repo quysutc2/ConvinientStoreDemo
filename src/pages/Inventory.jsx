@@ -20,6 +20,7 @@ const Inventory = () => {
   const [selectedSupplier, setSelectedSupplier] = useState('');
   const [poItems, setPoItems] = useState([{ sku: '', quantity: 1, unitPrice: 0 }]);
   const [poSuccess, setPoSuccess] = useState(false);
+  const [poPaymentStatus, setPoPaymentStatus] = useState('Paid');
 
   // Product Form States
   const [productForm, setProductForm] = useState({
@@ -167,7 +168,8 @@ const Inventory = () => {
         body: JSON.stringify({
           supplierId: selectedSupplier,
           employeeId: user.id,
-          items: poItems
+          items: poItems,
+          status: poPaymentStatus
         })
       });
       if (response.ok) {
@@ -194,14 +196,14 @@ const Inventory = () => {
       />
 
       {/* Header Section */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-lg)' }}>
+      <div className="grid-mobile-1" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-lg)', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1>Quản lý kho hàng</h1>
           <p>Theo dõi tồn kho, nhập hàng và quản lý danh mục sản phẩm.</p>
         </div>
         
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button className="btn btn-ghost" onClick={downloadTemplate} title="Tải file mẫu">
               <Download size={18} />
               Mẫu
@@ -216,7 +218,7 @@ const Inventory = () => {
             </button>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {(currentRole === 'manager' || currentRole === 'stocker') && (
               <button className="btn btn-ghost" onClick={() => setShowPO(true)} style={{ border: '1px solid var(--accent-primary)', color: 'var(--accent-secondary)' }}>
                 <ArrowDownCircle size={20} />
@@ -244,7 +246,8 @@ const Inventory = () => {
           borderBottom: '1px solid var(--border)',
           display: 'flex',
           gap: 'var(--spacing-md)',
-          alignItems: 'center'
+          alignItems: 'center',
+          flexWrap: 'wrap'
         }}>
           <div style={{ display: 'flex', gap: '12px', flex: 1 }}>
             <div style={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -300,7 +303,7 @@ const Inventory = () => {
 
         {/* Table Content */}
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'rgba(255, 255, 255, 0.02)' }}>
                 <th style={{ padding: '16px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-secondary)' }}>MÃ SKU</th>
@@ -397,16 +400,29 @@ const Inventory = () => {
                   <button onClick={() => setShowPO(false)} className="btn-icon"><X /></button>
                 </div>
 
-                <div style={{ marginBottom: '24px' }}>
-                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Nhà cung cấp</label>
-                  <select 
-                    value={selectedSupplier}
-                    onChange={(e) => setSelectedSupplier(e.target.value)}
-                    style={{ width: '100%', padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border)', color: 'white' }}
-                  >
-                    <option value="">Chọn nhà cung cấp...</option>
-                    {suppliers.map(s => <option key={s.SupplierID} value={s.SupplierID}>{s.Name}</option>)}
-                  </select>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '24px' }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Nhà cung cấp</label>
+                    <select 
+                      value={selectedSupplier}
+                      onChange={(e) => setSelectedSupplier(e.target.value)}
+                      style={{ width: '100%', padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border)', color: 'white' }}
+                    >
+                      <option value="">Chọn nhà cung cấp...</option>
+                      {suppliers.map(s => <option key={s.SupplierID} value={s.SupplierID}>{s.Name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem' }}>Trạng thái thanh toán</label>
+                    <select 
+                      value={poPaymentStatus}
+                      onChange={(e) => setPoPaymentStatus(e.target.value)}
+                      style={{ width: '100%', padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border)', color: 'white' }}
+                    >
+                      <option value="Paid" style={{ color: 'black' }}>Đã thanh toán</option>
+                      <option value="Pending" style={{ color: 'black' }}>Ghi nợ (Chưa thanh toán)</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div style={{ marginBottom: '24px' }}>
@@ -433,20 +449,22 @@ const Inventory = () => {
                       </select>
                       <input 
                         type="number" placeholder="Số lượng" 
-                        value={item.quantity}
+                        value={item.quantity === 0 && item.quantity.toString() !== '0' ? '' : item.quantity}
                         onChange={(e) => {
                           const newItems = [...poItems];
-                          newItems[idx].quantity = parseInt(e.target.value);
+                          const val = e.target.value;
+                          newItems[idx].quantity = val === '' ? '' : parseInt(val) || 0;
                           setPoItems(newItems);
                         }}
                         style={{ padding: '10px', borderRadius: '8px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border)', color: 'white' }}
                       />
                       <input 
                         type="number" placeholder="Giá nhập" 
-                        value={item.unitPrice}
+                        value={item.unitPrice === 0 && item.unitPrice.toString() !== '0' ? '' : item.unitPrice}
                         onChange={(e) => {
                           const newItems = [...poItems];
-                          newItems[idx].unitPrice = parseFloat(e.target.value);
+                          const val = e.target.value;
+                          newItems[idx].unitPrice = val === '' ? '' : parseFloat(val) || 0;
                           setPoItems(newItems);
                         }}
                         style={{ padding: '10px', borderRadius: '8px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border)', color: 'white' }}
@@ -525,7 +543,7 @@ const Inventory = () => {
                     <input 
                       type="number" required
                       value={productForm.price}
-                      onChange={(e) => setProductForm({...productForm, price: e.target.value})}
+                      onChange={(e) => setProductForm({...productForm, price: e.target.value === '' ? '' : parseFloat(e.target.value) || 0})}
                       style={{ width: '100%', padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border)', color: 'white' }}
                     />
                   </div>
@@ -536,7 +554,7 @@ const Inventory = () => {
                     <input 
                       type="number" disabled={!!editingProduct}
                       value={productForm.stock}
-                      onChange={(e) => setProductForm({...productForm, stock: e.target.value})}
+                      onChange={(e) => setProductForm({...productForm, stock: e.target.value === '' ? '' : parseInt(e.target.value) || 0})}
                       style={{ width: '100%', padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border)', color: 'white', opacity: editingProduct ? 0.5 : 1 }}
                     />
                   </div>
@@ -545,7 +563,7 @@ const Inventory = () => {
                     <input 
                       type="number" required
                       value={productForm.threshold}
-                      onChange={(e) => setProductForm({...productForm, threshold: e.target.value})}
+                      onChange={(e) => setProductForm({...productForm, threshold: e.target.value === '' ? '' : parseInt(e.target.value) || 0})}
                       style={{ width: '100%', padding: '12px', borderRadius: '8px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border)', color: 'white' }}
                     />
                   </div>

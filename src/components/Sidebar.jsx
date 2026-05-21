@@ -23,7 +23,7 @@ const Sidebar = ({ activePage, setActivePage, isOpen, toggle }) => {
     { id: 'dashboard', label: 'Bảng điều khiển', icon: LayoutDashboard, roles: ['manager', 'admin', 'stocker', 'accountant'] },
     { id: 'inventory', label: 'Kho hàng', icon: Package, roles: ['manager', 'admin', 'stocker', 'accountant'] },
     { id: 'pos', label: 'Bán hàng (POS)', icon: ShoppingCart, roles: ['cashier', 'manager', 'admin'] },
-    { id: 'customers', label: 'Khách hàng', icon: Users, roles: ['manager', 'cashier', 'accountant'] },
+    { id: 'customers', label: 'Khách hàng', icon: Users, roles: ['manager', 'cashier', 'accountant', 'admin'] },
     { id: 'returns', label: 'Đổi/Trả hàng', icon: RefreshCcw, roles: ['manager', 'cashier', 'admin'] },
     { id: 'suppliers', label: 'Nhà cung cấp', icon: Building2, roles: ['manager', 'stocker', 'admin'] },
     { id: 'supplier-debt', label: 'Công nợ NCC', icon: Wallet, roles: ['manager', 'accountant', 'admin'] },
@@ -36,20 +36,11 @@ const Sidebar = ({ activePage, setActivePage, isOpen, toggle }) => {
   const filteredItems = menuItems.filter(item => item.roles.includes(currentRole));
 
   return (
-    <div className="sidebar" style={{
-      width: 'var(--sidebar-width)',
-      height: '100vh',
-      backgroundColor: 'var(--bg-secondary)',
-      borderRight: '1px solid var(--border)',
-      position: 'fixed',
-      left: isOpen ? 0 : 'calc(-1 * var(--sidebar-width))',
-      top: 0,
+    <div className={`sidebar ${!isOpen ? 'closed' : ''}`} style={{
       display: 'flex',
       flexDirection: 'column',
       padding: 'var(--spacing-md)',
-      zIndex: 100,
-      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-      boxShadow: isOpen ? '10px 0 30px rgba(0,0,0,0.3)' : 'none'
+      boxShadow: isOpen && typeof window !== 'undefined' && window.innerWidth <= 1024 ? '10px 0 30px rgba(0,0,0,0.5)' : 'none'
     }}>
       <div className="logo" style={{
         display: 'flex',

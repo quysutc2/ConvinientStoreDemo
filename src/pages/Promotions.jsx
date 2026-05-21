@@ -32,7 +32,7 @@ const Promotions = () => {
 
       const payload = {
         ...formData,
-        value: parseFloat(formData.value),
+        value: parseFloat(formData.value) || 0,
         minOrderAmount: parseFloat(formData.minOrderAmount) || 0
       };
 
@@ -245,7 +245,7 @@ const Promotions = () => {
                   <input
                     type="number" required min="0"
                     value={formData.value}
-                    onChange={(e) => setFormData({ ...formData, value: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, value: e.target.value === '' ? '' : parseFloat(e.target.value) || 0 })}
                     style={{ width: '100%', padding: '12px', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid var(--border)', borderRadius: '10px', color: 'white' }}
                   />
                 </div>
@@ -256,7 +256,7 @@ const Promotions = () => {
                 <input
                   type="number" min="0"
                   value={formData.minOrderAmount}
-                  onChange={(e) => setFormData({ ...formData, minOrderAmount: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, minOrderAmount: e.target.value === '' ? '' : parseFloat(e.target.value) || 0 })}
                   placeholder="0 = không giới hạn"
                   style={{ width: '100%', padding: '12px', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid var(--border)', borderRadius: '10px', color: 'white' }}
                 />

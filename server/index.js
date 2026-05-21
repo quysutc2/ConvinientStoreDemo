@@ -133,6 +133,21 @@ app.get('/api/suppliers', async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
+app.get('/api/suppliers/debt', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().query(`
+      SELECT s.SupplierID, s.Name, ISNULL(SUM(po.TotalAmount), 0) as TotalDebt
+      FROM Suppliers s
+      LEFT JOIN PurchaseOrders po ON s.SupplierID = po.SupplierID AND po.Status = 'Pending'
+      WHERE s.Status != 'Deleted'
+      GROUP BY s.SupplierID, s.Name
+      HAVING ISNULL(SUM(po.TotalAmount), 0) > 0
+    `);
+    res.json(result.recordset);
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
 app.post('/api/suppliers', async (req, res) => {
   const { name, phone, address, taxCode } = req.body;
   try {
@@ -435,6 +450,19 @@ app.get('/api/shifts/active', async (req, res) => {
     res.json(result.recordset[0] || null);
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
+app.get('/api/attendance/all', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().query(`
+      SELECT a.*, s.Name as ShiftName, s.StartTime as ShiftStart, s.EndTime as ShiftEnd, e.FullName, e.Username
+      FROM Attendance a
+      JOIN Shifts s ON a.ShiftID = s.ShiftID
+      JOIN Employees e ON a.EmployeeID = e.EmployeeID
+      ORDER BY a.WorkDate DESC, a.CheckIn DESC
+    `);
+    res.json(result.recordset);
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
 
 app.get('/api/attendance/history/:employeeId', async (req, res) => {
   try {
@@ -515,18 +543,20 @@ app.post('/api/attendance/check-out', async (req, res) => {
 
 // --- Purchase Orders (Inbound Stock) ---
 app.post('/api/purchase-orders', async (req, res) => {
-  const { supplierId, employeeId, items } = req.body;
+  const { supplierId, employeeId, items, status } = req.body;
   const pool = await poolPromise;
   const transaction = new sql.Transaction(pool);
   try {
     await transaction.begin();
     const total = items.reduce((acc, i) => acc + (i.quantity * i.unitPrice), 0);
+    const poStatus = status || 'Paid';
 
     const poResult = await transaction.request()
       .input('sid', sql.Int, supplierId)
       .input('eid', sql.Int, employeeId)
       .input('total', sql.Decimal(18, 2), total)
-      .query('INSERT INTO PurchaseOrders (SupplierID, EmployeeID, TotalAmount, Status) OUTPUT INSERTED.POID VALUES (@sid, @eid, @total, \'Received\')');
+      .input('status', sql.NVarChar, poStatus)
+      .query('INSERT INTO PurchaseOrders (SupplierID, EmployeeID, TotalAmount, Status) OUTPUT INSERTED.POID VALUES (@sid, @eid, @total, @status)');
 
     const poId = poResult.recordset[0].POID;
 
@@ -548,6 +578,59 @@ app.post('/api/purchase-orders', async (req, res) => {
     await transaction.rollback();
     res.status(500).json({ message: err.message });
   }
+});
+
+app.put('/api/suppliers/:id/pay-debt', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    await pool.request()
+      .input('id', sql.Int, req.params.id)
+      .query('UPDATE PurchaseOrders SET Status = \'Paid\' WHERE SupplierID = @id AND Status = \'Pending\'');
+    res.json({ message: 'Thanh toán công nợ thành công' });
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+app.post('/api/inventory/check', async (req, res) => {
+  const { employeeId, items } = req.body;
+  const pool = await poolPromise;
+  const transaction = new sql.Transaction(pool);
+  try {
+    await transaction.begin();
+
+    for (const item of items) {
+      await transaction.request()
+        .input('sku', sql.NVarChar, item.sku)
+        .input('actualQty', sql.Int, item.actualQty)
+        .query('UPDATE Products SET Stock = @actualQty WHERE SKU = @sku');
+
+      if (item.diff !== 0) {
+        const warningType = item.diff < 0 ? 'thất thoát' : 'dư thừa';
+        const details = `Cảnh báo ${warningType}: ${item.name} (${item.sku}) - Sổ sách: ${item.bookQty}, Thực tế: ${item.actualQty} (Lệch ${item.diff > 0 ? '+' : ''}${item.diff})`;
+        await transaction.request()
+          .input('eid', sql.Int, employeeId)
+          .input('details', sql.NVarChar, details)
+          .query('INSERT INTO SystemLogs (EmployeeID, Action, Details) VALUES (@eid, \'WARNING\', @details)');
+      }
+    }
+
+    await transaction.commit();
+    res.json({ message: 'Inventory checked successfully' });
+  } catch (err) {
+    await transaction.rollback();
+    res.status(500).json({ message: err.message });
+  }
+});
+
+app.get('/api/system/warnings', async (req, res) => {
+  try {
+    const pool = await poolPromise;
+    const result = await pool.request().query(`
+      SELECT TOP 20 LogID, Details, Timestamp 
+      FROM SystemLogs 
+      WHERE Action = 'WARNING' 
+      ORDER BY Timestamp DESC
+    `);
+    res.json(result.recordset);
+  } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
 // --- Analytics & Dashboard APIs ---
@@ -717,6 +800,7 @@ app.get('/api/orders', async (req, res) => {
 
 app.post('/api/orders', async (req, res) => {
   const { customerId, subtotal, discount, tax, total, items, paymentMethod } = req.body;
+  const employeeId = req.headers['employee-id'];
 
   const pool = await poolPromise;
   const transaction = new sql.Transaction(pool);
@@ -727,15 +811,16 @@ app.post('/api/orders', async (req, res) => {
     // 1. Insert Order
     const orderResult = await transaction.request()
       .input('customerId', sql.NVarChar, customerId)
+      .input('employeeId', sql.Int, employeeId || null)
       .input('subtotal', sql.Decimal(18, 2), subtotal)
       .input('discount', sql.Decimal(18, 2), discount)
       .input('tax', sql.Decimal(18, 2), tax)
       .input('total', sql.Decimal(18, 2), total)
       .input('paymentMethod', sql.NVarChar, paymentMethod || 'Tiền mặt')
       .query(`
-        INSERT INTO Orders (CustomerID, Subtotal, Discount, Tax, Total, PaymentMethod) 
+        INSERT INTO Orders (CustomerID, EmployeeID, Subtotal, Discount, Tax, Total, PaymentMethod) 
         OUTPUT INSERTED.OrderID
-        VALUES (@customerId, @subtotal, @discount, @tax, @total, @paymentMethod)
+        VALUES (@customerId, @employeeId, @subtotal, @discount, @tax, @total, @paymentMethod)
       `);
 
     const orderId = orderResult.recordset[0].OrderID;

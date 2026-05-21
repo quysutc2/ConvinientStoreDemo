@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Clock, UserCheck, UserX, Calendar, List, Users, Shield, Plus, Edit2, Trash2, X } from 'lucide-react';
+import { Clock, UserCheck, UserX, Calendar, List, Users, Shield, Plus, Edit2, Trash2, X, FileSpreadsheet } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import { useStore } from '../context/StoreContext';
 
 const Personnel = () => {
@@ -87,6 +88,34 @@ const Personnel = () => {
       }
     } catch (err) {
       setStatus('❌ Lỗi kết nối');
+    }
+  };
+  const handleExportTimesheet = async () => {
+    try {
+      const endpoint = (currentRole === 'admin' || currentRole === 'manager') 
+        ? 'http://localhost:5000/api/attendance/all'
+        : `http://localhost:5000/api/attendance/history/${user.id}`;
+        
+      const response = await fetch(endpoint);
+      const data = await response.json();
+      
+      const dataToExport = data.map(record => ({
+        'Mã NV': record.EmployeeID,
+        'Tên nhân viên': record.FullName || user.fullName,
+        'Ngày làm việc': new Date(record.WorkDate).toLocaleDateString('vi-VN'),
+        'Ca làm việc': record.ShiftName,
+        'Giờ Check-in': new Date(record.CheckIn).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        'Giờ Check-out': record.CheckOut ? new Date(record.CheckOut).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : 'Chưa Check-out',
+        'Trạng thái': record.CheckOut ? 'Hoàn thành' : 'Đang làm'
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'ChamCong');
+      XLSX.writeFile(workbook, `Bang_Cham_Cong_${new Date().toLocaleDateString('vi-VN')}.xlsx`);
+    } catch (error) {
+      console.error('Error exporting timesheet:', error);
+      alert('Có lỗi xảy ra khi xuất file Excel');
     }
   };
 
@@ -241,7 +270,12 @@ const Personnel = () => {
           <div className="glass-card" style={{ padding: 'var(--spacing-xl)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-md)' }}>
               <h2 style={{ margin: 0 }}>Lịch sử ca làm</h2>
-              <button className="btn-icon" onClick={fetchAttendanceData} title="Làm mới"><Calendar size={20} /></button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button className="btn btn-ghost" onClick={handleExportTimesheet} style={{ color: 'var(--accent-secondary)', border: '1px solid var(--accent-secondary)' }}>
+                  <FileSpreadsheet size={18} /> Xuất Excel
+                </button>
+                <button className="btn-icon" onClick={fetchAttendanceData} title="Làm mới"><Calendar size={20} /></button>
+              </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '400px', overflowY: 'auto', paddingRight: '4px' }}>

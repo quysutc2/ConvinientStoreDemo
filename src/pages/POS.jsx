@@ -169,10 +169,18 @@ const POS = () => {
     p.SKU.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const [showCart, setShowCart] = useState(false);
+
   return (
-    <div className="fade-in" style={{ height: 'calc(100vh - 160px)', display: 'grid', gridTemplateColumns: '1fr 400px', gap: 'var(--spacing-md)' }}>
+    <div className="fade-in pos-layout" style={{ 
+      height: 'calc(100vh - 160px)', 
+      display: 'grid', 
+      gridTemplateColumns: window.innerWidth > 1024 ? '1fr 400px' : '1fr', 
+      gap: 'var(--spacing-md)',
+      position: 'relative'
+    }}>
       {/* Products Selection */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)', height: '100%', overflow: 'hidden' }}>
         
         <div className="glass-card" style={{ padding: 'var(--spacing-sm)' }}>
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -180,7 +188,7 @@ const POS = () => {
               <Search size={18} style={{ position: 'absolute', left: '12px', color: 'var(--text-secondary)' }} />
               <input 
                 type="text" 
-                placeholder="Tìm kiếm sản phẩm theo tên hoặc SKU..." 
+                placeholder="Tìm sản phẩm..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{
@@ -194,53 +202,89 @@ const POS = () => {
                 }}
               />
             </div>
+            
+            <button 
+              className="btn btn-primary mobile-only" 
+              onClick={() => setShowCart(true)}
+              style={{ position: 'relative' }}
+            >
+              <ShoppingCart size={20} />
+              {cart.length > 0 && (
+                <span style={{ 
+                  position: 'absolute', top: '-5px', right: '-5px', 
+                  backgroundColor: 'var(--danger)', color: 'white', 
+                  borderRadius: '50%', width: '18px', height: '18px', 
+                  fontSize: '0.7rem', display: 'flex', alignItems: 'center', justifyContent: 'center' 
+                }}>
+                  {cart.length}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
         <div style={{ 
           display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', 
+          gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', 
           gap: 'var(--spacing-md)',
           overflowY: 'auto',
-          paddingBottom: '20px'
+          paddingBottom: '20px',
+          flex: 1
         }}>
           {filteredProducts.map(product => (
             <div 
               key={product.SKU} 
               className="glass-card" 
-              style={{ cursor: 'pointer', textAlign: 'center', transition: 'all 0.2s', opacity: product.Stock <= 0 ? 0.5 : 1 }}
+              style={{ cursor: 'pointer', textAlign: 'center', transition: 'all 0.2s', opacity: product.Stock <= 0 ? 0.5 : 1, padding: '12px' }}
               onClick={() => product.Stock > 0 && addToCart(product)}
             >
               <div style={{ 
-                height: '80px', 
+                height: '60px', 
                 backgroundColor: 'rgba(255, 255, 255, 0.05)', 
                 borderRadius: '8px',
-                marginBottom: '12px',
+                marginBottom: '8px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
               }}>
-                <Receipt size={32} style={{ opacity: 0.2 }} />
+                <Receipt size={24} style={{ opacity: 0.2 }} />
               </div>
-              <h3 style={{ fontSize: '0.85rem', marginBottom: '4px' }}>{product.Name}</h3>
-              <p style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.9rem' }}>{product.Price?.toLocaleString()}đ</p>
-              <p style={{ fontSize: '0.7rem', color: product.Stock <= product.Threshold ? 'var(--warning)' : 'var(--text-secondary)' }}>
-                Còn lại: {product.Stock}
+              <h3 style={{ fontSize: '0.8rem', marginBottom: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{product.Name}</h3>
+              <p style={{ color: 'var(--accent-secondary)', fontWeight: 600, fontSize: '0.85rem' }}>{product.Price?.toLocaleString()}đ</p>
+              <p style={{ fontSize: '0.65rem', color: product.Stock <= product.Threshold ? 'var(--warning)' : 'var(--text-secondary)' }}>
+                Tồn: {product.Stock}
               </p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Checkout Sidebar */}
-      <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', height: '100%', position: 'relative' }}>
+      {/* Checkout Sidebar / Mobile Modal */}
+      <div className={`glass-card pos-sidebar ${showCart ? 'mobile-open' : ''}`} style={{ 
+        display: 'flex', 
+        flexDirection: 'column', 
+        height: '100%', 
+        position: window.innerWidth <= 1024 ? 'fixed' : 'relative',
+        top: window.innerWidth <= 1024 ? 0 : 'auto',
+        right: window.innerWidth <= 1024 ? (showCart ? 0 : '-100%') : 'auto',
+        width: window.innerWidth <= 1024 ? '100%' : 'auto',
+        zIndex: 200,
+        transition: 'right 0.3s ease',
+        borderRadius: window.innerWidth <= 1024 ? 0 : '16px'
+      }}>
+        {/* Mobile Header for Cart */}
+        <div className="mobile-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-md)', paddingBottom: 'var(--spacing-sm)', borderBottom: '1px solid var(--border)' }}>
+          <h2>Giỏ hàng ({cart.length})</h2>
+          <button className="btn-icon" onClick={() => setShowCart(false)}><X /></button>
+        </div>
+
         {showSuccess && (
           <div style={{
             position: 'absolute',
             inset: 0,
             backgroundColor: 'rgba(15, 23, 42, 0.9)',
             zIndex: 10,
-            borderRadius: '16px',
+            borderRadius: window.innerWidth <= 1024 ? 0 : '16px',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -249,10 +293,15 @@ const POS = () => {
           }}>
             <CheckCircle2 size={48} color="var(--success)" className="fade-in" />
             <p style={{ fontWeight: 600 }}>Thanh toán thành công!</p>
-            <button className="btn btn-primary" onClick={printReceipt} style={{ marginTop: '12px' }}>
-              <Printer size={18} />
-              In hóa đơn
-            </button>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button className="btn btn-primary" onClick={printReceipt}>
+                <Printer size={18} />
+                In hóa đơn
+              </button>
+              <button className="btn btn-ghost" onClick={() => { setShowSuccess(false); setShowCart(false); }}>
+                Đóng
+              </button>
+            </div>
           </div>
         )}
 
@@ -292,8 +341,8 @@ const POS = () => {
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--spacing-md)' }}>
-          <h3>Giỏ hàng</h3>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{cart.length} sản phẩm</span>
+          <h3>Danh sách</h3>
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{cart.length} món</span>
         </div>
 
         <div style={{ flex: 1, overflowY: 'auto', marginBottom: 'var(--spacing-md)', display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -323,60 +372,79 @@ const POS = () => {
         </div>
 
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: 'var(--spacing-md)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.85rem' }}>
             <span style={{ color: 'var(--text-secondary)' }}>Tạm tính</span>
             <span>{subtotal.toLocaleString()}đ</span>
           </div>
           {discount > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem', color: 'var(--success)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.85rem', color: 'var(--success)' }}>
               <span>Giảm giá</span>
               <span>-{discount.toLocaleString()}đ</span>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontSize: '0.9rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.85rem' }}>
             <span style={{ color: 'var(--text-secondary)' }}>Thuế (8%)</span>
             <span>{tax.toLocaleString()}đ</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--spacing-lg)' }}>
-            <h2 style={{ fontSize: '1.15rem' }}>Tổng cộng</h2>
-            <h2 style={{ fontSize: '1.15rem', color: 'var(--accent-secondary)' }}>{total.toLocaleString()}đ</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--spacing-md)' }}>
+            <h2 style={{ fontSize: '1.1rem' }}>Tổng</h2>
+            <h2 style={{ fontSize: '1.1rem', color: 'var(--accent-secondary)' }}>{total.toLocaleString()}đ</h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', marginBottom: '12px' }}>
             <button
               className={`btn ${paymentMethod === 'Tiền mặt' ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => setPaymentMethod('Tiền mặt')}
-              style={{ flexDirection: 'column', padding: '10px', height: 'auto', fontSize: '0.75rem', gap: '4px' }}
+              style={{ flexDirection: 'column', padding: '8px', height: 'auto', fontSize: '0.7rem', gap: '4px' }}
             >
-              <Banknote size={18} />
+              <Banknote size={16} />
               Tiền mặt
             </button>
             <button
               className={`btn ${paymentMethod === 'Thẻ/CK' ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => setPaymentMethod('Thẻ/CK')}
-              style={{ flexDirection: 'column', padding: '10px', height: 'auto', fontSize: '0.75rem', gap: '4px' }}
+              style={{ flexDirection: 'column', padding: '8px', height: 'auto', fontSize: '0.7rem', gap: '4px' }}
             >
-              <CreditCard size={18} />
+              <CreditCard size={16} />
               Thẻ/CK
             </button>
             <button
               className={`btn ${paymentMethod === 'Ví điện tử' ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => setPaymentMethod('Ví điện tử')}
-              style={{ flexDirection: 'column', padding: '10px', height: 'auto', fontSize: '0.75rem', gap: '4px' }}
+              style={{ flexDirection: 'column', padding: '8px', height: 'auto', fontSize: '0.7rem', gap: '4px' }}
             >
-              <Wallet size={18} />
-              Ví điện tử
+              <Wallet size={16} />
+              Ví
             </button>
           </div>
           <button 
             onClick={handleCheckout}
             className="btn btn-primary" 
-            style={{ width: '100%', padding: '16px', borderRadius: '12px', fontSize: '1rem', fontWeight: 600 }}
+            style={{ width: '100%', padding: '14px', borderRadius: '12px', fontSize: '0.95rem', fontWeight: 600 }}
           >
-            Thanh toán
+            Xác nhận thanh toán
           </button>
         </div>
       </div>
+      
+      <style>{`
+        @media (max-width: 1024px) {
+          .pos-layout { grid-template-columns: 1fr !important; }
+          .pos-sidebar {
+            position: fixed !important;
+            top: 0 !important;
+            right: -100% !important;
+            width: 100% !important;
+            height: 100% !important;
+            z-index: 1000 !important;
+            background: var(--bg-primary) !important;
+            transition: right 0.3s ease !important;
+          }
+          .pos-sidebar.mobile-open {
+            right: 0 !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };

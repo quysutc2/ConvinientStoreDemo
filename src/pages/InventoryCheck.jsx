@@ -3,11 +3,12 @@ import { CheckCircle2, AlertTriangle, Package, BarChart3, Search, Calendar } fro
 import { useStore } from '../context/StoreContext';
 
 const InventoryCheck = () => {
-  const { products, fetchData, currentRole } = useStore();
+  const { products, fetchData, currentRole, user } = useStore();
   const [checkDate, setCheckDate] = useState(new Date().toISOString().split('T')[0]);
   const [checkResults, setCheckResults] = useState([]);
   const [showDiffOnly, setShowDiffOnly] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isChecking, setIsChecking] = useState(false);
 
   useEffect(() => {
     // Initialize with current stock as "book" quantity
@@ -23,10 +24,46 @@ const InventoryCheck = () => {
   const updateActualQty = (sku, qty) => {
     setCheckResults(results => results.map(r => {
       if (r.sku === sku) {
-        return { ...r, actualQty: qty, diff: qty - r.bookQty };
+        const numericQty = qty === '' ? 0 : qty;
+        return { ...r, actualQty: qty, diff: numericQty - r.bookQty };
       }
       return r;
     }));
+  };
+
+  const handleConfirmCheck = async () => {
+    const changedItems = checkResults.filter(r => r.diff !== 0);
+    if (changedItems.length === 0) {
+      alert('Không có sự chênh lệch nào để cập nhật.');
+      return;
+    }
+
+    if (!window.confirm('Xác nhận cập nhật số lượng tồn kho theo số lượng thực tế vừa nhập?')) return;
+
+    setIsChecking(true);
+    try {
+      const response = await fetch('http://localhost:5000/api/inventory/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          employeeId: user?.id,
+          items: changedItems
+        })
+      });
+
+      if (response.ok) {
+        alert('Kiểm kho thành công và đã cập nhật tồn kho!');
+        await fetchData(); // Refresh products
+      } else {
+        const err = await response.json();
+        alert('Lỗi: ' + err.message);
+      }
+    } catch (error) {
+      console.error(error);
+      alert('Lỗi kết nối khi cập nhật tồn kho.');
+    } finally {
+      setIsChecking(false);
+    }
   };
 
   const filteredResults = checkResults.filter(r => {
@@ -74,6 +111,16 @@ const InventoryCheck = () => {
               {totalDiff > 0 ? '+' : ''}{totalDiff}
             </p>
           </div>
+          
+          <button 
+            className="btn btn-primary" 
+            style={{ width: '100%', marginTop: '16px' }}
+            onClick={handleConfirmCheck}
+            disabled={isChecking || !checkResults.some(r => r.diff !== 0)}
+          >
+            <CheckCircle2 size={20} />
+            {isChecking ? 'Đang lưu...' : 'Xác nhận kiểm kho'}
+          </button>
         </div>
 
         <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -128,7 +175,7 @@ const InventoryCheck = () => {
                       <input
                         type="number"
                         value={item.actualQty}
-                        onChange={(e) => updateActualQty(item.sku, parseInt(e.target.value) || 0)}
+                        onChange={(e) => updateActualQty(item.sku, e.target.value === '' ? '' : parseInt(e.target.value) || 0)}
                         style={{
                           width: '80px',
                           padding: '8px',

@@ -110,7 +110,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <div style={{
+      <div className="grid-responsive" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
         gap: 'var(--spacing-md)',
@@ -146,7 +146,7 @@ const Dashboard = () => {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 'var(--spacing-md)' }}>
+      <div className="grid-mobile-1" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 'var(--spacing-md)' }}>
         <div className="glass-card" style={{ minHeight: '400px', display: 'flex', flexDirection: 'column' }}>
           <h3 style={{ marginBottom: 'var(--spacing-md)' }}>Xu hướng doanh thu</h3>
           <div style={{ flex: 1, width: '100%', minHeight: '300px' }}>

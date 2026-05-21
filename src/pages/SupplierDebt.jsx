@@ -26,6 +26,24 @@ const SupplierDebt = () => {
     }
   };
 
+  const handlePayDebt = async (supplierId) => {
+    if (!window.confirm('Xác nhận thanh toán toàn bộ công nợ cho nhà cung cấp này?')) return;
+    try {
+      const response = await fetch(`http://localhost:5000/api/suppliers/${supplierId}/pay-debt`, {
+        method: 'PUT'
+      });
+      if (response.ok) {
+        alert('Thanh toán công nợ thành công');
+        fetchDebts();
+      } else {
+        alert('Có lỗi xảy ra');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Lỗi kết nối');
+    }
+  };
+
   const filteredDebts = debts.filter(d => 
     selectedSupplier === '' || d.supplierId?.toString() === selectedSupplier
   );
@@ -41,7 +59,7 @@ const SupplierDebt = () => {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--spacing-md)', marginBottom: 'var(--spacing-lg)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--spacing-md)', marginBottom: 'var(--spacing-lg)' }}>
         <div className="glass-card" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <div style={{ padding: '12px', borderRadius: '12px', backgroundColor: 'rgba(239, 68, 68, 0.1)' }}>
             <DollarSign size={24} color="var(--danger)" />
@@ -95,13 +113,14 @@ const SupplierDebt = () => {
         </div>
 
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', backgroundColor: 'rgba(255, 255, 255, 0.02)' }}>
                 <th style={{ padding: '16px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-secondary)' }}>NHÀ CUNG CẤP</th>
                 <th style={{ padding: '16px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-secondary)' }}>CÔNG NỢ</th>
                 <th style={{ padding: '16px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-secondary)' }}>GIAO DỊCH CUỐI</th>
                 <th style={{ padding: '16px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-secondary)' }}>TRẠNG THÁI</th>
+                <th style={{ padding: '16px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-secondary)' }}>THAO TÁC</th>
               </tr>
             </thead>
             <tbody>
@@ -142,6 +161,17 @@ const SupplierDebt = () => {
                       }}>
                         {(debt.totalDebt || 0) > 0 ? 'Còn nợ' : 'Đã thanh toán'}
                       </span>
+                    </td>
+                    <td style={{ padding: '16px' }}>
+                      {(debt.totalDebt || 0) > 0 && (
+                        <button 
+                          className="btn btn-primary" 
+                          onClick={() => handlePayDebt(debt.supplierId)}
+                          style={{ padding: '8px 12px', fontSize: '0.8rem' }}
+                        >
+                          Thanh toán nợ
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))

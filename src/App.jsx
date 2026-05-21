@@ -21,7 +21,22 @@ function App() {
   const [showPasswordModal, setShowPasswordModal] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 1024)
   const { token, user, logout, currentRole, loading } = useStore();
+  const [warnings, setWarnings] = useState([]);
+  const [showWarnings, setShowWarnings] = useState(false);
 
+  React.useEffect(() => {
+    if (token) fetchWarnings();
+  }, [token]);
+
+  const fetchWarnings = async () => {
+    try {
+      const res = await fetch('http://localhost:5000/api/system/warnings');
+      if (res.ok) {
+        const data = await res.json();
+        setWarnings(data);
+      }
+    } catch (e) { console.error(e); }
+  };
   React.useEffect(() => {
     if (currentRole === 'cashier' && activePage === 'dashboard') {
       setActivePage('pos');
@@ -47,7 +62,7 @@ function App() {
       case 'personnel': 
         return ['manager', 'admin', 'stocker', 'cashier', 'accountant'].includes(currentRole) ? <Personnel /> : <Dashboard />;
       case 'customers': 
-        return ['manager', 'cashier', 'accountant'].includes(currentRole) ? <Customers /> : <Dashboard />;
+        return ['manager', 'cashier', 'accountant', 'admin'].includes(currentRole) ? <Customers /> : <Dashboard />;
       case 'suppliers': 
         return ['manager', 'stocker', 'admin'].includes(currentRole) ? <Suppliers /> : <Dashboard />;
       case 'promotions': 
@@ -125,19 +140,11 @@ function App() {
         />
       )}
       
-      <main className="main-content" style={{ 
-        marginLeft: sidebarOpen && typeof window !== 'undefined' && window.innerWidth > 1024 ? 'var(--sidebar-width)' : '0',
-        padding: 'var(--spacing-md)',
-        flex: 1,
-        width: '100%',
-        minHeight: '100vh',
-        overflowY: 'auto',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-      }}>
+      <main className={`main-content ${!sidebarOpen ? 'sidebar-closed' : ''}`}>
         {/* Unified Header */}
         <header style={{
           backgroundColor: 'var(--bg-secondary)',
-          padding: 'var(--spacing-md) var(--spacing-lg)',
+          padding: 'var(--spacing-md)',
           borderRadius: '16px',
           border: '1px solid var(--border)',
           marginBottom: 'var(--spacing-lg)',
@@ -147,7 +154,7 @@ function App() {
           boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
           position: 'sticky',
           top: 0,
-          zIndex: 100
+          zIndex: 90
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <button 
@@ -188,9 +195,42 @@ function App() {
               />
             </div>
 
-            <button className="btn-icon" style={{ position: 'relative', border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
-              <Bell size={20} />
-            </button>
+            <div style={{ position: 'relative' }}>
+              <button 
+                className="btn-icon" 
+                style={{ position: 'relative', border: 'none', background: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                onClick={() => setShowWarnings(!showWarnings)}
+              >
+                <Bell size={20} />
+                {warnings.length > 0 && (
+                  <span style={{ position: 'absolute', top: 4, right: 4, width: 8, height: 8, backgroundColor: 'var(--danger)', borderRadius: '50%' }}></span>
+                )}
+              </button>
+
+              {showWarnings && (
+                <div style={{ 
+                  position: 'absolute', top: '100%', right: 0, marginTop: '8px', width: '300px', 
+                  backgroundColor: 'var(--bg-secondary)', borderRadius: '12px', border: '1px solid var(--border)', 
+                  boxShadow: '0 10px 25px rgba(0,0,0,0.5)', zIndex: 200, padding: '12px' 
+                }}>
+                  <h4 style={{ margin: '0 0 12px 0', fontSize: '0.9rem', color: 'var(--text-primary)', borderBottom: '1px solid var(--border)', paddingBottom: '8px' }}>
+                    Thông báo & Cảnh báo
+                  </h4>
+                  <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    {warnings.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)', textAlign: 'center', padding: '12px 0' }}>Không có thông báo nào.</p>
+                    ) : (
+                      warnings.map(w => (
+                        <div key={w.LogID} style={{ padding: '8px', marginBottom: '8px', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px' }}>
+                          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--danger)', fontWeight: 600 }}>{w.Details}</p>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{new Date(w.Timestamp).toLocaleString('vi-VN')}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div style={{ width: '1px', height: '24px', backgroundColor: 'var(--border)', margin: '0 4px' }}></div>
 
